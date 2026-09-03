@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<!-- 
+  Applix — Case Management Suite
+  Copyright (c) 2026 Wolf Harrold
+  Licensed under the MIT License
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="dark">
+<title>Applix — Case Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #06070c;
+    --bg-elevated: #10121c;
+    --surface: rgba(255, 255, 255, 0.04);
+    --surface-hover: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.12);
+    --border-strong: rgba(255, 255, 255, 0.20);
+    --text: #eef1f7;
+    --text-muted: #9aa3b8;
+    --text-faint: #6a7288;
+    --violet: #9082ff;
+    --violet-strong: #7a68ff;
+    --cyan: #38d9d1;
+    --amber: #f7bb4b;
+    --emerald: #3ddc97;
+    --rose: #ff7086;
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --font-display: 'Space Grotesk', 'Inter', system-ui, -apple-system, sans-serif;
+    --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    font-family: var(--font-body);
+    margin: 0;
+    display: flex;
+    height: 100vh;
+    color: var(--text);
+    background: var(--bg);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+  * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+
+  a { color: var(--cyan); text-decoration: none; transition: color 0.2s ease; }
+  a:hover { color: #fff; }
+
+  :focus-visible {
+    outline: 2px solid var(--violet);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+
+  /* Ambient background */
+  .ambient-bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; mix-blend-mode: screen; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(100px); opacity: 0.35; }
+  .blob-a { width: 550px; height: 550px; background: var(--violet); top: -150px; left: -100px; animation: drift1 30s ease-in-out infinite alternate; }
+  .blob-b { width: 500px; height: 500px; background: var(--cyan); bottom: -150px; right: -100px; animation: drift2 35s ease-in-out infinite alternate; }
+  .blob-c { width: 400px; height: 400px; background: var(--amber); top: 35%; left: 40%; opacity: 0.15; animation: drift1 40s ease-in-out infinite alternate-reverse; }
+  
+  @keyframes drift1 { from { transform: translate(0,0) scale(1); } to { transform: translate(80px, 60px) scale(1.05); } }
+  @keyframes drift2 { from { transform: translate(0,0) scale(1); } to { transform: translate(-70px, -50px) scale(0.95); } }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .blob { animation: none !important; }
+    * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+
+  /* Loading overlay */
+  #loadingOverlay {
+    position: fixed; inset: 0; z-index: 3000; background: var(--bg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    transition: opacity 0.5s ease, visibility 0.5s;
+  }
+  #loadingOverlay.hidden { opacity: 0; visibility: hidden; }
+  .spinner {
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 3px solid var(--border); border-top-color: var(--violet);
+    animation: spin 0.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: var(--text-muted); font-size: 0.95rem; font-weight: 500; letter-spacing: 0.5px; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 260px; flex-shrink: 0; position: relative; z-index: 10;
+    background: rgba(9, 10, 17, 0.6); backdrop-filter: blur(32px); -webkit-backdrop-filter: blur(32px);
+    border-right: 1px solid var(--border);
+    padding: 24px 0 20px; display: flex; flex-direction: column; gap: 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; padding: 0 24px; }
+  .brand-mark { width: 28px; height: 28px; flex-shrink: 0; }
+  .brand-name { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: 0.02em; }
+
+  .nav-list { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 0 16px; }
+  .nav-btn {
+    position: relative; z-index: 1; display: flex; align-items: center; gap: 14px;
+    background: transparent; border: none; color: var(--text-muted);
+    padding: 10px 14px; border-radius: 12px; text-align: left;
+    font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .nav-icon {
+    width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text-faint);
+    transition: all 0.2s ease;
+  }
+  .nav-icon svg { width: 16px; height: 16px; }
+  .nav-btn:hover { background: var(--surface-hover); color: var(--text); transform: translateX(4px); }
+  .nav-btn.active { background: rgba(144, 130, 255, 0.1); color: var(--violet); }
+  .nav-btn.active .nav-icon {
+    background: var(--violet); border-color: var(--violet); color: #fff;
+    box-shadow: 0 4px 12px rgba(144, 130, 255, 0.3);
+  }
+
+  .reset-btn {
+    margin: auto 20px 0; display: flex; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(255, 112, 134, 0.05); color: var(--rose); border: 1px solid rgba(255, 112, 134, 0.2);
+    padding: 12px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 0.85rem;
+    transition: all 0.2s ease;
+  }
+  .reset-btn:hover { background: var(--rose); color: #200608; border-color: var(--rose); box-shadow: 0 4px 12px rgba(255, 112, 134, 0.2); }
+  .reset-btn svg { width: 16px; height: 16px; }
+
+  /* Content Area */
+  .content { flex: 1; position: relative; z-index: 1; padding: 40px 48px 60px; overflow-y: auto;
+    background: rgba(6, 7, 12, 0.7); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+  .section { display: none; }
+  .section.active { display: block; animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  
+  @keyframes slideUp { 
+    from { opacity: 0; transform: translateY(10px); } 
+    to { opacity: 1; transform: translateY(0); } 
+  }
+
+  h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 700; color: var(--text); }
+  .header-bar { margin-bottom: 32px; }
+  .header-bar h1 { font-size: 2rem; letter-spacing: -0.02em; }
+  .section-sub { margin: 8px 0 0; color: var(--text-muted); font-size: 1rem; }
+
+  /* Dashboard Stats */
+  .stat-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;
+    margin-bottom: 32px;
+  }
+  .stat-cell {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 24px; text-align: left; display: flex; flex-direction: column; gap: 8px;
+    transition: all 0.2s ease; cursor: pointer;
+  }
+  .stat-cell:hover { background: var(--surface-hover); transform: translateY(-2px); border-color: var(--border-strong); }
+  .stat-num {
+    font-family: var(--font-display); font-size: 2.5rem; font-weight: 800; line-height: 1;
+    background: linear-gradient(135deg, #fff 20%, var(--cyan));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .stat-label { font-size: 0.9rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  /* Panels */
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 24px; margin-bottom: 24px;
+  }
+  .panel h2 { font-size: 1.15rem; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+  .dashboard-panels { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  
+  /* Graph */
+  .graph-host { min-height: 80px; }
+  .graph-svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .stop-a { stop-color: var(--amber); }
+  .stop-b { stop-color: var(--cyan); }
+  .graph-link { fill: none; stroke-width: 2; opacity: 0.4; transition: opacity 0.3s ease, stroke-width 0.3s ease; }
+  .graph-link:hover { opacity: 1; stroke-width: 3; }
+  .node-dot { transition: all 0.2s ease; }
+  .node-dot:hover { r: 7; filter: brightness(1.2); cursor: pointer; }
+  .node-participant { fill: var(--amber); }
+  .node-vacancy { fill: var(--cyan); }
+  .node-label { font-family: var(--font-body); font-size: 12px; font-weight: 500; fill: var(--text); }
+  .node-sublabel { font-size: 10.5px; fill: var(--text-muted); }
+
+  .mini-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+  .mini-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .mini-row:first-child { padding-top: 0; }
+  .muted-inline { color: var(--text-muted); font-weight: 400; font-size: 0.85em; }
+
+  /* Forms */
+  .form-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    padding: 28px; margin-bottom: 32px;
+  }
+  .form-card h3 { font-size: 1.1rem; margin-bottom: 20px; color: var(--violet); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .form-group { display: flex; flex-direction: column; position: relative; }
+  .form-group.full-width { grid-column: 1 / -1; }
+  
+  label { margin-bottom: 8px; font-weight: 600; font-size: 0.85rem; color: var(--text-muted); display: flex; justify-content: space-between;}
+  .required-asterisk { color: var(--rose); margin-left: 4px; }
+  
+  input, select, textarea {
+    padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+    font-size: 0.95rem; font-family: inherit; color: var(--text); background: rgba(0, 0, 0, 0.2);
+    transition: all 0.2s ease;
+  }
+  select { color-scheme: dark; cursor: pointer; }
+  input::placeholder, textarea::placeholder { color: var(--text-faint); }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--violet); background: rgba(0, 0, 0, 0.4);
+    box-shadow: 0 0 0 4px rgba(144, 130, 255, 0.15);
+  }
+  input:invalid:not(:placeholder-shown) { border-color: rgba(255, 112, 134, 0.5); }
+  textarea { resize: vertical; min-height: 80px; }
+  
+  .form-actions { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .dependency-notice {
+    background: rgba(247, 187, 75, 0.1); border: 1px solid rgba(247, 187, 75, 0.2); color: var(--amber);
+    padding: 12px 16px; border-radius: var(--radius-md); font-size: 0.9rem; margin-bottom: 20px; display: flex; gap: 10px; align-items: center;
+  }
+
+  /* Buttons */
+  .btn {
+    padding: 10px 20px; border: 1px solid transparent; border-radius: var(--radius-md); cursor: pointer;
+    font-weight: 600; font-size: 0.95rem; font-family: inherit; transition: all 0.2s ease;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); }
+  .btn-primary { background: var(--violet); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--violet-strong); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(144, 130, 255, 0.25); }
+  .btn-ghost { background: transparent; border-color: var(--border-strong); color: var(--text); }
+  .btn-ghost:hover { background: var(--surface-hover); border-color: var(--text-muted); }
+  .btn-danger { background: var(--rose); color: #240509; }
+  .btn-danger:hover { background: #ff8797; box-shadow: 0 4px 12px rgba(255, 112, 134, 0.25); }
+
+  .icon-btn {
+    width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text-muted); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease;
+  }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .icon-btn:hover { color: var(--text); border-color: var(--text-muted); background: var(--surface-hover); transform: scale(1.05); }
+  .icon-btn-danger:hover { color: var(--rose); border-color: rgba(255, 112, 134, 0.4); background: rgba(255, 112, 134, 0.1); }
+
+  /* Lists & Cards */
+  .list-toolbar { margin-bottom: 20px; display: flex; gap: 16px; align-items: center; }
+  .search-input { width: 100%; max-width: 360px; padding-left: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2007/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236a7288' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'%3E%3C/circle%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'%3E%3C/line%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px center; }
+  .list-stack { display: flex; flex-direction: column; gap: 16px; }
+
+  .list-card {
+    position: relative; background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--border-strong);
+    padding: 24px; border-radius: var(--radius-lg); transition: all 0.2s ease;
+  }
+  .list-card:hover { transform: translateY(-2px); border-right-color: var(--border-strong); border-top-color: var(--border-strong); border-bottom-color: var(--border-strong); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+  .accent-violet { border-left-color: var(--violet); }
+  .accent-cyan { border-left-color: var(--cyan); }
+  .accent-amber { border-left-color: var(--amber); }
+  .accent-emerald { border-left-color: var(--emerald); }
+  
+  .card-actions { position: absolute; top: 20px; right: 20px; display: flex; gap: 8px; }
+  .list-card h3 { font-size: 1.15rem; margin-bottom: 8px; padding-right: 80px; }
+  .list-card p { margin: 6px 0; font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; }
+  .list-card p strong { color: var(--text); font-weight: 600; }
+  
+  .quote { font-style: italic; background: rgba(255,255,255,0.02); padding: 8px 12px; border-left: 2px solid var(--border-strong); border-radius: 4px; margin-top: 12px !important; }
+  .external-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 0.9rem; margin-top: 12px; }
+
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; margin-right: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .pill-success { background: rgba(61, 220, 151, 0.15); color: var(--emerald); border: 1px solid rgba(61, 220, 151, 0.3); }
+  .pill-info { background: rgba(56, 217, 209, 0.15); color: var(--cyan); border: 1px solid rgba(56, 217, 209, 0.3); }
+  .pill-muted { background: rgba(255, 255, 255, 0.1); color: var(--text-muted); border: 1px solid var(--border-strong); }
+
+  .history-log {
+    margin-top: 20px; padding: 16px; border-top: 1px dashed var(--border-strong);
+    font-size: 0.85rem; color: var(--text-muted); background: rgba(0, 0, 0, 0.15); border-radius: var(--radius-md);
+  }
+  .history-item { margin-top: 12px; padding-left: 12px; border-left: 2px solid var(--border-strong); }
+  .history-item:first-of-type { margin-top: 12px; }
+  .history-date { font-weight: 600; color: var(--text); font-size: 0.8rem; display: block; margin-bottom: 4px; }
+  .history-change { font-size: 0.85rem; line-height: 1.4; }
+
+  .empty-state {
+    padding: 48px 24px; text-align: center; color: var(--text-muted); font-size: 1rem;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius-lg);
+    background: rgba(255, 255, 255, 0.01);
+  }
+  .empty-state.small { padding: 24px; font-size: 0.9rem; }
+
+  /* Overlays (Modal & Confirm) */
+  .overlay {
+    display: flex; position: fixed; inset: 0; z-index: 1500; background: rgba(4, 5, 10, 0.8);
+    backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 24px;
+    opacity: 0; visibility: hidden; transition: all 0.3s ease;
+  }
+  .overlay.open { opacity: 1; visibility: visible; }
+  
+  .modal {
+    background: var(--bg-elevated); border: 1px solid var(--border-strong); padding: 32px;
+    border-radius: var(--radius-lg); width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.5);
+    transform: translateY(20px) scale(0.98); transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .overlay.open .modal { transform: translateY(0) scale(1); }
+  .confirm-modal { max-width: 440px; }
+  
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .close-btn { background: var(--surface); border: 1px solid var(--border); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; cursor: pointer; color: var(--text-muted); transition: all 0.2s ease; }
+  .close-btn:hover { color: var(--text); background: var(--surface-hover); transform: rotate(90deg); }
+  
+  .confirm-message { color: var(--text-muted); font-size: 0.95rem; margin: 0 0 24px; line-height: 1.6; }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 12px; }
+
+  /* Toasts */
+  #toastHost { position: fixed; top: 24px; right: 24px; z-index: 2000; display: flex; flex-direction: column; gap: 12px; max-width: 360px; }
+  .toast {
+    background: rgba(16, 18, 28, 0.95); backdrop-filter: blur(12px); border: 1px solid var(--border-strong); 
+    border-left: 4px solid var(--text-faint); color: var(--text); padding: 16px 20px; 
+    border-radius: var(--radius-md); font-size: 0.9rem; font-weight: 500;
+    box-shadow: 0 12px 24px rgba(0,0,0,0.3); opacity: 0; transform: translateX(30px);
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .toast.show { opacity: 1; transform: translateX(0); }
+  .toast-success { border-left-color: var(--emerald); }
+  .toast-error { border-left-color: var(--rose); }
+  .toast-info { border-left-color: var(--cyan); }
+
+  /* Responsive */
+  @media (max-width: 860px) {
+    body { flex-direction: column; height: auto; min-height: 100vh; overflow: visible; }
+    .sidebar { width: 100%; flex-direction: row; align-items: center; padding: 12px 16px; gap: 8px; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .brand { display: none; }
+    .nav-list { flex-direction: row; padding: 0; gap: 8px; }
+    .nav-btn { flex-direction: column; gap: 6px; padding: 8px 12px; font-size: 0.75rem; white-space: nowrap; border-radius: var(--radius-sm); }
+    .nav-btn.active { transform: none; }
+    .nav-icon { width: 24px; height: 24px; }
+    .nav-icon svg { width: 14px; height: 14px; }
+    .reset-btn { margin: 0 0 0 auto; white-space: nowrap; padding: 10px; }
+    .reset-btn span { display: none; }
+    .content { padding: 24px 20px 60px; overflow-y: visible; }
+    .form-grid { grid-template-columns: 1fr; }
+    .dashboard-panels { grid-template-columns: 1fr; }
+    .list-card h3 { padding-right: 0; }
+    .card-actions { position: static; margin-bottom: 16px; justify-content: flex-end; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ambient-bg" aria-hidden="true">
+  <div class="blob blob-a"></div>
+  <div class="blob blob-b"></div>
+  <div class="blob blob-c"></div>
+</div>
+
+<div id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text">Initializing Workspace...</div>
+</div>
+
+<aside class="sidebar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="brandGrad" x1="0" y1="0" x2="28" y2="28">
+          <stop stop-color="#9082ff"/><stop offset="1" stop-color="#38d9d1"/>
+        </linearGradient>
+      </defs>
+      <circle cx="7" cy="8" r="3" stroke="url(#brandGrad)" stroke-width="2"/>
+      <circle cx="21" cy="8" r="3" stroke="url(#brandGrad)" stroke-width="2"/>
+      <circle cx="14" cy="20.5" r="3" stroke="url(#brandGrad)" stroke-width="2"/>
+      <path d="M9.6 9.2L18.4 9.2M8.6 10.6L13 17.8M19.4 10.6L15 17.8" stroke="url(#brandGrad)" stroke-width="1.5" stroke-linecap="round"/>
+    </svg>
+    <span class="brand-name">Applix</span>
+  </div>
+
+  <nav class="nav-list">
+    <button class="nav-btn active" data-section="dashboardSec">
+      <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="11.5" width="6" height="6" rx="1.5"/></svg></span>
+      <span>Dashboard</span>
+    </button>
+    <button class="nav-btn" data-section="employersSec">
+      <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6.5" width="15" height="10" rx="2"/><path d="M7 6.5V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1.5"/><path d="M2.5 11h15"/></svg></span>
+      <span>Employers</span>
+    </button>
+    <button class="nav-btn" data-section="vacanciesSec">
+      <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="12" height="15" rx="2"/><path d="M7.5 3V2.2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V3"/><path d="M7 9.2h6M7 12.6h6M7 16h3.5"/></svg></span>
+      <span>Vacancies</span>
+    </button>
+    <button class="nav-btn" data-section="participantsSec">
+      <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="6.5" r="3.5"/><path d="M3.5 17c0-3.6 3-6 6.5-6s6.5 2.4 6.5 6"/></svg></span>
+      <span>Participants</span>
+    </button>
+    <button class="nav-btn" data-section="referralsSec">
+      <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="10" r="2.5"/><circle cx="15" cy="10" r="2.5"/><path d="M7.5 10h5"/></svg></span>
+      <span>Referrals</span>
+    </button>
+  </nav>
+
+  <button class="reset-btn" id="resetBtn" type="button" aria-label="Reset demo data">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h14M8 5V3.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V5M6 5l.7 11a1.5 1.5 0 0 0 1.5 1.4h3.6a1.5 1.5 0 0 0 1.5-1.4L14 5"/></svg>
+    <span>Reset Database</span>
+  </button>
+</aside>
+
+<main class="content">
+
+  <!-- DASHBOARD -->
+  <section id="dashboardSec" class="section active">
+    <header class="header-bar">
+      <h1>Dashboard</h1>
+      <p class="section-sub">Overview of your current placement ecosystem.</p>
+    </header>
+
+    <div class="stat-strip">
+      <button class="stat-cell" data-target="employersSec">
+        <span class="stat-num" id="dashEmpCount">0</span>
+        <span class="stat-label">Employers</span>
+      </button>
+      <button class="stat-cell" data-target="vacanciesSec">
+        <span class="stat-num" id="dashVacCount">0</span>
+        <span class="stat-label">Vacancies</span>
+      </button>
+      <button class="stat-cell" data-target="participantsSec">
+        <span class="stat-num" id="dashPartCount">0</span>
+        <span class="stat-label">Participants</span>
+      </button>
+      <button class="stat-cell" data-target="referralsSec">
+        <span class="stat-num" id="dashRefCount">0</span>
+        <span class="stat-label">Referrals</span>
+      </button>
+    </div>
+
+    <div class="panel graph-panel">
+      <h2><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg> Referral Network</h2>
+      <div id="networkGraph" class="graph-host"></div>
+    </div>
+
+    <div class="dashboard-panels">
+      <div class="panel">
+        <h2>Recent Vacancies</h2>
+        <div id="dashRecentVacancies"></div>
+      </div>
+      <div class="panel">
+        <h2>Recent Referrals</h2>
+        <div id="dashRecentReferrals"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EMPLOYERS -->
+  <section id="employersSec" class="section">
+    <header class="header-bar">
+      <h1>Employers</h1>
+      <p class="section-sub">Manage the organizations seeking candidates.</p>
+    </header>
+    <div class="form-card" id="formHost-employer"></div>
+    <div class="list-toolbar">
+      <input type="search" class="search-input" data-type="employer" placeholder="Search employers..." aria-label="Search employers">
+    </div>
+    <div id="listEmployers" class="list-stack"></div>
+  </section>
+
+  <!-- VACANCIES -->
+  <section id="vacanciesSec" class="section">
+    <header class="header-bar">
+      <h1>Vacancies</h1>
+      <p class="section-sub">Active job listings across all employers.</p>
+    </header>
+    <div class="form-card" id="formHost-vacancy"></div>
+    <div class="list-toolbar">
+      <input type="search" class="search-input" data-type="vacancy" placeholder="Search vacancies..." aria-label="Search vacancies">
+    </div>
+    <div id="listVacancies" class="list-stack"></div>
+  </section>
+
+  <!-- PARTICIPANTS -->
+  <section id="participantsSec" class="section">
+    <header class="header-bar">
+      <h1>Participants</h1>
+      <p class="section-sub">Jobseekers currently in your caseload.</p>
+    </header>
+    <div class="form-card" id="formHost-participant"></div>
+    <div class="list-toolbar">
+      <input type="search" class="search-input" data-type="participant" placeholder="Search participants..." aria-label="Search participants">
+    </div>
+    <div id="listParticipants" class="list-stack"></div>
+  </section>
+
+  <!-- REFERRALS -->
+  <section id="referralsSec" class="section">
+    <header class="header-bar">
+      <h1>Referrals</h1>
+      <p class="section-sub">Records of candidates submitted for vacancies.</p>
+    </header>
+    <div class="form-card" id="formHost-referral"></div>
+    <div class="list-toolbar">
+      <input type="search" class="search-input" data-type="referral" placeholder="Search referrals..." aria-label="Search referrals">
+    </div>
+    <div id="listReferrals" class="list-stack"></div>
+  </section>
+
+</main>
+
+<!-- EDIT MODAL -->
+<div class="overlay" id="editModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-header">
+      <h2 id="modalTitle">Edit Record</h2>
+      <button class="close-btn" id="closeEditBtn" aria-label="Close modal">&times;</button>
+    </div>
+    <div id="modalFormContainer"></div>
+  </div>
+</div>
+
+<!-- CONFIRM DIALOG -->
+<div class="overlay" id="confirmDialog" aria-hidden="true">
+  <div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-header">
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <button class="close-btn" id="closeConfirmBtn" aria-label="Close dialog">&times;</button>
+    </div>
+    <p class="confirm-message" id="confirmMessage"></p>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" id="cancelConfirmBtn">Cancel</button>
+      <button class="btn btn-primary" id="confirmActionBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastHost" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------- 1. SCHEMA ----------
+  const TYPES = {
+    employer: {
+      dbKey: 'employers', label: 'Employer', listContainer: 'listEmployers', accent: 'violet',
+      formTitle: 'Add Employer',
+      emptyCopy: 'No employers yet. Add one above to start listing vacancies.',
+      fields: [
+        { name: 'name', label: 'Business name', type: 'text', required: true },
+        { name: 'abn', label: 'Business ABN', type: 'text' },
+        { name: 'contactName', label: 'Contact person', type: 'text' },
+        { name: 'phone', label: 'Contact number', type: 'tel' },
+        { name: 'web', label: 'Website URL', type: 'url', fullWidth: true, placeholder: 'https://example.com' }
+      ]
+    },
+    vacancy: {
+      dbKey: 'vacancies', label: 'Vacancy', listContainer: 'listVacancies', accent: 'cyan',
+      formTitle: 'Add Vacancy',
+      emptyCopy: 'No vacancies yet. Add one above once you have listed an employer.',
+      fields: [
+        { name: 'empId', label: 'Employer', type: 'select', source: 'employers', required: true, fullWidth: true },
+        { name: 'spec', label: 'Specific occupation', type: 'text', required: true },
+        { name: 'type', label: 'Vacancy type', type: 'select', options: ['Full-time', 'Part-time', 'Casual', 'Traineeship'] },
+        { name: 'count', label: 'Positions available', type: 'number', min: 1, default: 1 },
+        { name: 'status', label: 'Status', type: 'select', options: ['Open', 'Filled', 'Closed'] },
+        { name: 'desc', label: 'Description', type: 'textarea', fullWidth: true }
+      ]
+    },
+    participant: {
+      dbKey: 'participants', label: 'Participant', listContainer: 'listParticipants', accent: 'amber',
+      formTitle: 'Add Participant',
+      emptyCopy: 'No participants yet. Add a jobseeker to start referring them.',
+      fields: [
+        { name: 'name', label: 'Full name', type: 'text', required: true },
+        { name: 'jsId', label: 'Jobseeker ID', type: 'text', required: true },
+        { name: 'phone', label: 'Phone', type: 'tel' },
+        { name: 'email', label: 'Email', type: 'email' }
+      ]
+    },
+    referral: {
+      dbKey: 'referrals', label: 'Referral', listContainer: 'listReferrals', accent: 'emerald',
+      formTitle: 'Create Referral',
+      emptyCopy: 'No referrals yet. Refer a participant to a vacancy to see it here.',
+      fields: [
+        { name: 'partId', label: 'Participant', type: 'select', source: 'participants', required: true },
+        { name: 'vacId', label: 'Vacancy', type: 'select', source: 'vacancies', required: true },
+        { name: 'date', label: 'Referred date', type: 'date', required: true, default: () => new Date().toISOString().slice(0, 10) },
+        { name: 'by', label: 'Referred by', type: 'text' },
+        { name: 'comments', label: 'Comments', type: 'textarea', fullWidth: true }
+      ]
+    }
+  };
+  
+  const ID_PREFIX = { employer: 'E', vacancy: 'V', participant: 'P', referral: 'R' };
+  
+  const ICONS = {
+    edit: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 3.5l4 4L7 17l-4.5.7.7-4.5 9.3-9.7z"/></svg>`,
+    trash: `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5h14M8 5.5V4a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1.5M6 5.5l.7 11a1.5 1.5 0 0 0 1.5 1.4h3.6a1.5 1.5 0 0 0 1.5-1.4l.7-11"/></svg>`,
+    external: `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>`
+  };
+
+  const searchQueries = { employer: '', vacancy: '', participant: '', referral: '' };
+  const persistentForms = {};
+  let db = null;
+
+  // ---------- 2. STORAGE ----------
+  const STORAGE_KEY = 'applix-db-v1';
+  const storage = {
+    get: async (key) => {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    },
+    set: async (key, value) => {
+      try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+    }
+  };
+
+  // ---------- 3. SEED DATA ----------
+  const seedData = {
+    employers: [
+      { id: 'E1', name: 'Stark Industries', abn: '11000000001', contactName: 'Tony Stark', phone: '555-0101', web: 'https://stark.example.com', history: [] },
+      { id: 'E2', name: 'Wayne Enterprises', abn: '22000000002', contactName: 'Bruce Wayne', phone: '555-0102', web: '', history: [] },
+      { id: 'E3', name: 'Springfield Nuclear Power Plant', abn: '33000000003', contactName: 'Homer Simpson', phone: '555-0103', web: 'https://simpsons.example.com', history: [] },
+      { id: 'E4', name: 'Pawnee Parks Department', abn: '44000000004', contactName: 'Leslie Knope', phone: '555-0104', web: '', history: [] },
+      { id: 'E5', name: 'Swanson Woodworks', abn: '55000000005', contactName: 'Ron Swanson', phone: '555-0105', web: '', history: [] }
+    ],
+    vacancies: [
+      { id: 'V1', empId: 'E1', spec: 'Lead AI Developer', type: 'Full-time', count: '4', status: 'Open', desc: 'Assist with JARVIS integrations.', history: [] },
+      { id: 'V2', empId: 'E2', spec: 'R&D Specialist', type: 'Part-time', count: '1', status: 'Filled', desc: 'Develop tactical gear and vehicles.', history: [] },
+      { id: 'V3', empId: 'E3', spec: 'Safety Inspector', type: 'Full-time', count: '2', status: 'Open', desc: 'Monitor Sector 7-G.', history: [] },
+      { id: 'V4', empId: 'E4', spec: 'Community Event Coordinator', type: 'Full-time', count: '1', status: 'Open', desc: 'Organize local harvest festivals.', history: [] },
+      { id: 'V5', empId: 'E5', spec: 'Apprentice Carpenter', type: 'Traineeship', count: '1', status: 'Open', desc: 'Must appreciate quiet woodworking.', history: [] }
+    ],
+    participants: [
+      { id: 'P1', name: 'Alice Cooper', jsId: 'JS9012', phone: '555-0111', email: 'alice@example.com', history: [] },
+      { id: 'P2', name: 'Bob Builder', jsId: 'JS3456', phone: '555-0112', email: 'bob@example.com', history: [] },
+      { id: 'P3', name: 'Charlie Brown', jsId: 'JS7890', phone: '555-0113', email: 'charlie@example.com', history: [] },
+      { id: 'P4', name: 'Diana Prince', jsId: 'JS1122', phone: '555-0114', email: 'diana@example.com', history: [] },
+      { id: 'P5', name: 'Ethan Hunt', jsId: 'JS5566', phone: '555-0115', email: 'ethan@example.com', history: [] }
+    ],
+    referrals: [
+      { id: 'R1', vacId: 'V1', partId: 'P1', date: '2026-09-01', by: 'Agent Smith', comments: 'Great technical background.', history: [] },
+      { id: 'R2', vacId: 'V2', partId: 'P4', date: '2026-09-02', by: 'Agent Johnson', comments: 'Excellent combat and tactical skills.', history: [] },
+      { id: 'R3', vacId: 'V3', partId: 'P3', date: '2026-09-02', by: 'Agent Smith', comments: 'Needs a reliable income source.', history: [] },
+      { id: 'R4', vacId: 'V4', partId: 'P2', date: '2026-09-03', by: 'Agent Brown', comments: 'Loves community projects.', history: [] },
+      { id: 'R5', vacId: 'V5', partId: 'P5', date: '2026-09-03', by: 'Agent Johnson', comments: 'Looking for a quieter career path.', history: [] }
+    ]
+  };
+
+  const cloneSeed = () => structuredClone ? structuredClone(seedData) : JSON.parse(JSON.stringify(seedData));
+
+  // ---------- 4. UTILITIES ----------
+  const esc = str => str == null ? '' : String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  
+  const safeUrl = url => {
+    if (!url) return null;
+    try {
+      const u = new URL(url, window.location.href);
+      return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null;
+    } catch { return null; }
+  };
+
+  const truncate = (str, n) => (!str ? '' : (str.length > n ? `${str.slice(0, n - 1)}…` : str));
+  const makeId = type => `${ID_PREFIX[type]}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  
+  const statusTone = status => status === 'Open' ? 'success' : (status === 'Filled' ? 'info' : 'muted');
+
+  const persistDb = async () => {
+    const ok = await storage.set(STORAGE_KEY, JSON.stringify(db));
+    if (!ok) showToast('Could not save — changes may not persist.', 'error');
+    return ok;
+  };
+
+  // ---------- 5. TOASTS ----------
+  const showToast = (message, tone = 'success') => {
+    const host = document.getElementById('toastHost');
+    const el = document.createElement('div');
+    el.className = `toast toast-${tone}`;
+    el.textContent = message;
+    host.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    setTimeout(() => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), 300);
+    }, 3500);
+  };
+
+  // ---------- 6. CONFIRM DIALOG ----------
+  const confirmDialog = ({ title, message, confirmLabel = 'Confirm', danger = false, onConfirm }) => {
+    document.getElementById('confirmTitle').textContent = title;
+    document.getElementById('confirmMessage').textContent = message;
+    const btn = document.getElementById('confirmActionBtn');
+    btn.textContent = confirmLabel;
+    btn.className = `btn ${danger ? 'btn-danger' : 'btn-primary'}`;
+    
+    const cleanup = () => {
+      closeConfirmDialog();
+      btn.removeEventListener('click', confirmHandler);
+    };
+    
+    const confirmHandler = () => {
+      cleanup();
+      if (onConfirm) onConfirm();
+    };
+    
+    btn.addEventListener('click', confirmHandler);
+    document.getElementById('confirmDialog').classList.add('open');
+  };
+  
+  const closeConfirmDialog = () => document.getElementById('confirmDialog').classList.remove('open');
+
+  // ---------- 7. FORM BUILDING ----------
+  const applyFieldDefaults = (type, form) => {
+    TYPES[type].fields.forEach(f => {
+      if (f.default !== undefined) {
+        const el = form.elements[f.name];
+        if (el) el.value = typeof f.default === 'function' ? f.default() : f.default;
+      }
+    });
+  };
+
+  const populateSelectSource = sel => {
+    const source = sel.dataset.source;
+    const prevValue = sel.value;
+    const items = db[source] || [];
+    
+    sel.innerHTML = items.map(i => {
+      if (source === 'employers') return `<option value="${esc(i.id)}">${esc(i.name)}</option>`;
+      if (source === 'participants') return `<option value="${esc(i.id)}">${esc(i.name)} (${esc(i.jsId)})</option>`;
+      if (source === 'vacancies') {
+        const emp = db.employers.find(e => e.id === i.empId);
+        return `<option value="${esc(i.id)}">${esc(i.spec)} @ ${esc(emp?.name || 'Unknown')}</option>`;
+      }
+      return '';
+    }).join('');
+    
+    if (items.some(i => i.id === prevValue)) sel.value = prevValue;
+  };
+
+  const updateFormDependencyNotice = (type, form) => {
+    const schema = TYPES[type];
+    const missing = schema.fields.filter(f => f.source && f.required && (db[f.source] || []).length === 0);
+    let notice = form.querySelector('.dependency-notice');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    
+    if (missing.length) {
+      const names = missing.map(f => f.label.toLowerCase()).join(' and ');
+      if (!notice) {
+        notice = document.createElement('div');
+        notice.className = 'dependency-notice';
+        form.insertBefore(notice, form.firstChild);
+      }
+      notice.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg> Add an ${names} first — you'll need at least one before saving a ${schema.label.toLowerCase()}.`;
+      if (submitBtn) submitBtn.disabled = true;
+    } else if (notice) {
+      notice.remove();
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  };
+
+  const refreshAllSelectSources = () => {
+    document.querySelectorAll('select[data-source]').forEach(populateSelectSource);
+    Object.keys(persistentForms).forEach(type => updateFormDependencyNotice(type, persistentForms[type]));
+  };
+
+  const buildFormElement = (type, opts = {}) => {
+    const { item } = opts;
+    const schema = TYPES[type];
+    const isEdit = !!item;
+    
+    const form = document.createElement('form');
+    form.className = 'entity-form';
+    
+    const grid = document.createElement('div');
+    grid.className = 'form-grid';
+
+    schema.fields.forEach(field => {
+      const group = document.createElement('div');
+      group.className = `form-group ${field.fullWidth ? 'full-width' : ''}`;
+      const inputId = `${type}-${field.name}-${isEdit ? 'edit' : 'new'}-${Math.random().toString(36).slice(2, 6)}`;
+
+      const label = document.createElement('label');
+      label.setAttribute('for', inputId);
+      label.innerHTML = `${field.label}${field.required ? '<span class="required-asterisk">*</span>' : ''}`;
+      group.appendChild(label);
+
+      let inputEl;
+      if (field.type === 'select') {
+        inputEl = document.createElement('select');
+        if (field.source) inputEl.dataset.source = field.source;
+        (field.options || []).forEach(opt => {
+          const o = document.createElement('option');
+          o.value = opt; o.textContent = opt;
+          inputEl.appendChild(o);
+        });
+      } else if (field.type === 'textarea') {
+        inputEl = document.createElement('textarea');
+        inputEl.rows = 3;
+      } else {
+        inputEl = document.createElement('input');
+        inputEl.type = field.type;
+        if (field.min !== undefined) inputEl.min = field.min;
+      }
+      
+      inputEl.id = inputId;
+      inputEl.name = field.name;
+      if (field.required) inputEl.required = true;
+      if (field.placeholder) inputEl.placeholder = field.placeholder;
+
+      group.appendChild(inputEl);
+      grid.appendChild(group);
+    });
+
+    form.appendChild(grid);
+    form.querySelectorAll('select[data-source]').forEach(populateSelectSource);
+
+    if (isEdit) {
+      schema.fields.forEach(field => {
+        const el = form.elements[field.name];
+        if (el && item[field.name] !== undefined) el.value = item[field.name];
+      });
+    } else {
+      applyFieldDefaults(type, form);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'form-actions';
+    
+    const submitBtn = document.createElement('button');
+    submitBtn.type = 'submit';
+    submitBtn.className = 'btn btn-primary';
+    submitBtn.textContent = isEdit ? 'Save Changes' : `Save ${schema.label}`;
+    actions.appendChild(submitBtn);
+    
+    if (isEdit) {
+      const cancelBtn = document.createElement('button');
+      cancelBtn.type = 'button';
+      cancelBtn.className = 'btn btn-ghost';
+      cancelBtn.textContent = 'Cancel';
+      cancelBtn.onclick = closeModal;
+      actions.appendChild(cancelBtn);
+    }
+    
+    form.appendChild(actions);
+    if (!isEdit) updateFormDependencyNotice(type, form);
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      isEdit ? handleUpdate(type, item.id, form) : handleCreate(type, form);
+    });
+
+    return form;
+  };
+
+  const buildPersistentForms = () => {
+    Object.keys(TYPES).forEach(type => {
+      const host = document.getElementById(`formHost-${type}`);
+      if (!host) return;
+      host.innerHTML = `<h3>${TYPES[type].formTitle}</h3>`;
+      const form = buildFormElement(type);
+      host.appendChild(form);
+      persistentForms[type] = form;
+    });
+  };
+
+  // ---------- 8. CRUD ----------
+  const handleCreate = async (type, form) => {
+    if (!form.reportValidity()) return;
+    const schema = TYPES[type];
+    const formData = new FormData(form);
+    const newItem = { id: makeId(type), history: [] };
+    
+    schema.fields.forEach(f => newItem[f.name] = formData.get(f.name) || '');
+    db[schema.dbKey].push(newItem);
+    
+    await persistDb();
+    form.reset();
+    applyFieldDefaults(type, form);
+    renderList(type);
+    renderDashboardIfVisible();
+    refreshAllSelectSources();
+    showToast(`${schema.label} added successfully.`, 'success');
+  };
+
+  const handleUpdate = async (type, id, form) => {
+    if (!form.reportValidity()) return;
+    const schema = TYPES[type];
+    const arr = db[schema.dbKey];
+    const original = arr.find(i => i.id === id);
+    if (!original) { closeModal(); return; }
+    
+    const formData = new FormData(form);
+    const changes = [];
+    
+    schema.fields.forEach(f => {
+      const newVal = formData.get(f.name) || '';
+      const oldVal = original[f.name] !== undefined ? String(original[f.name]) : '';
+      if (oldVal !== newVal) {
+        changes.push(`${f.label} changed from "${oldVal || '(empty)'}" to "${newVal || '(empty)'}"`);
+        original[f.name] = newVal;
+      }
+    });
+    
+    if (changes.length) {
+      original.history = original.history || [];
+      original.history.push({ timestamp: new Date().toLocaleString(), changes });
+      await persistDb();
+      renderList(type);
+      renderDashboardIfVisible();
+      refreshAllSelectSources();
+      showToast('Changes saved.', 'success');
+    } else {
+      showToast('No changes made.', 'info');
+    }
+    closeModal();
+  };
+
+  const findDependents = (type, id) => {
+    const labels = [];
+    if (type === 'employer') {
+      const vc = db.vacancies.filter(v => v.empId === id).length;
+      if (vc) labels.push(`${vc} vacanc${vc > 1 ? 'ies' : 'y'}`);
+    }
+    if (type === 'vacancy' || type === 'participant') {
+      const field = type === 'vacancy' ? 'vacId' : 'partId';
+      const rc = db.referrals.filter(r => r[field] === id).length;
+      if (rc) labels.push(`${rc} referral${rc > 1 ? 's' : ''}`);
+    }
+    return labels;
+  };
+
+  const deleteItem = (type, id) => {
+    const schema = TYPES[type];
+    const dependents = findDependents(type, id);
+    
+    if (dependents.length) {
+      showToast(`Cannot delete: ${dependents.join(' and ')} still reference this record.`, 'error');
+      return;
+    }
+    
+    confirmDialog({
+      title: `Delete ${schema.label}?`,
+      message: 'This action cannot be undone and will permanently remove the record.',
+      confirmLabel: 'Delete Record',
+      danger: true,
+      onConfirm: async () => {
+        db[schema.dbKey] = db[schema.dbKey].filter(i => i.id !== id);
+        await persistDb();
+        renderList(type);
+        renderDashboardIfVisible();
+        refreshAllSelectSources();
+        showToast(`${schema.label} deleted.`, 'success');
+      }
+    });
+  };
+
+  // ---------- 9. RENDERING ----------
+  const renderCardBody = (type, item) => {
+    if (type === 'employer') {
+      const url = safeUrl(item.web);
+      return `
+        <h3>${esc(item.name)}</h3>
+        <p><strong>Contact:</strong> ${esc(item.contactName) || '—'}${item.phone ? ` (${esc(item.phone)})` : ''} · <strong>ABN:</strong> ${esc(item.abn) || '—'}</p>
+        ${url ? `<a href="${url}" target="_blank" rel="noopener noreferrer" class="external-link">${ICONS.external} Visit Website</a>` : ''}
+      `;
+    }
+    if (type === 'vacancy') {
+      const emp = db.employers.find(e => e.id === item.empId);
+      return `
+        <h3>${esc(item.spec)} <span class="muted-inline">at ${esc(emp?.name || 'Unknown')}</span></h3>
+        <p><span class="pill pill-${statusTone(item.status)}">${esc(item.status)}</span> <strong>Type:</strong> ${esc(item.type)} · <strong>Positions:</strong> ${esc(item.count)}</p>
+        ${item.desc ? `<p>${esc(item.desc)}</p>` : ''}
+      `;
+    }
+    if (type === 'participant') {
+      const parts = [];
+      if (item.phone) parts.push(`<strong>Phone:</strong> ${esc(item.phone)}`);
+      if (item.email) parts.push(`<strong>Email:</strong> ${esc(item.email)}`);
+      return `
+        <h3>${esc(item.name)} <span class="muted-inline">ID: ${esc(item.jsId)}</span></h3>
+        ${parts.length ? `<p>${parts.join(' · ')}</p>` : ''}
+      `;
+    }
+    if (type === 'referral') {
+      const part = db.participants.find(x => x.id === item.partId);
+      const vac = db.vacancies.find(x => x.id === item.vacId);
+      const vacEmp = vac ? db.employers.find(e => e.id === vac.empId) : null;
+      return `
+        <h3>${esc(part?.name || 'Unknown')}</h3>
+        <p><strong>Referred to:</strong> ${esc(vac?.spec || 'Unknown')}${vacEmp ? ` at ${esc(vacEmp.name)}` : ''}</p>
+        <p><strong>Date:</strong> ${esc(item.date)}${item.by ? ` · <strong>By:</strong> ${esc(item.by)}` : ''}</p>
+        ${item.comments ? `<p class="quote">"${esc(item.comments)}"</p>` : ''}
+      `;
+    }
+    return '';
+  };
+
+  const renderHistory = history => {
+    if (!history?.length) return '';
+    const items = history.slice().reverse().map(h => `
+      <div class="history-item">
+        <span class="history-date">${esc(h.timestamp)}</span>
+        ${h.changes.map(c => `<div class="history-change">${esc(c)}</div>`).join('')}
+      </div>
+    `).join('');
+    return `<div class="history-log"><strong>Edit History</strong>${items}</div>`;
+  };
+
+  const buildCard = (type, item) => {
+    const card = document.createElement('div');
+    card.className = `list-card accent-${TYPES[type].accent}`;
+    card.innerHTML = `
+      <div class="card-actions">
+        <button class="icon-btn" data-action="edit" data-type="${type}" data-id="${esc(item.id)}" title="Edit" aria-label="Edit">${ICONS.edit}</button>
+        <button class="icon-btn icon-btn-danger" data-action="delete" data-type="${type}" data-id="${esc(item.id)}" title="Delete" aria-label="Delete">${ICONS.trash}</button>
+      </div>
+      ${renderCardBody(type, item)}
+      ${renderHistory(item.history)}
+    `;
+    return card;
+  };
+
+  const matchesQuery = (type, item, q) => {
+    const lowerQ = q.toLowerCase();
+    const searchable = [];
+    
+    if (type === 'employer') searchable.push(item.name, item.contactName, item.abn);
+    else if (type === 'vacancy') {
+      const emp = db.employers.find(e => e.id === item.empId);
+      searchable.push(item.spec, item.desc, item.status, item.type, emp?.name);
+    }
+    else if (type === 'participant') searchable.push(item.name, item.jsId, item.email);
+    else if (type === 'referral') {
+      const part = db.participants.find(p => p.id === item.partId);
+      const vac = db.vacancies.find(v => v.id === item.vacId);
+      searchable.push(part?.name, vac?.spec, item.by, item.comments);
+    }
+    
+    return searchable.some(v => (v || '').toLowerCase().includes(lowerQ));
+  };
+
+  const renderList = type => {
+    const schema = TYPES[type];
+    const container = document.getElementById(schema.listContainer);
+    if (!container) return;
+    
+    const all = db[schema.dbKey];
+    const query = (searchQueries[type] || '').trim();
+    const items = query ? all.filter(item => matchesQuery(type, item, query)) : all;
+
+    if (all.length === 0) {
+      container.innerHTML = `<div class="empty-state">${schema.emptyCopy}</div>`;
+      return;
+    }
+    if (items.length === 0) {
+      container.innerHTML = `<div class="empty-state">No ${schema.label.toLowerCase()}s match "${esc(query)}".</div>`;
+      return;
+    }
+    
+    container.innerHTML = '';
+    items.slice().reverse().forEach(item => container.appendChild(buildCard(type, item)));
+  };
+
+  // ---------- 10. DASHBOARD & GRAPH ----------
+  const renderDashboardIfVisible = () => {
+    if (document.getElementById('dashboardSec')?.classList.contains('active')) renderDashboard();
+  };
+
+  const renderDashboard = () => {
+    document.getElementById('dashEmpCount').textContent = db.employers.length;
+    document.getElementById('dashVacCount').textContent = db.vacancies.length;
+    document.getElementById('dashPartCount').textContent = db.participants.length;
+    document.getElementById('dashRefCount').textContent = db.referrals.length;
+
+    const vacContainer = document.getElementById('dashRecentVacancies');
+    const recentVacs = db.vacancies.slice(-4).reverse();
+    vacContainer.innerHTML = recentVacs.length ? recentVacs.map(v => {
+      const emp = db.employers.find(e => e.id === v.empId);
+      return `<div class="mini-row">
+        <div><strong>${esc(v.spec)}</strong><br><span class="muted-inline">${esc(emp?.name || 'Unknown')}</span></div>
+        <span class="pill pill-${statusTone(v.status)}">${esc(v.status)}</span>
+      </div>`;
+    }).join('') : `<div class="empty-state small">No vacancies yet.</div>`;
+
+    const refContainer = document.getElementById('dashRecentReferrals');
+    const recentRefs = db.referrals.slice(-4).reverse();
+    refContainer.innerHTML = recentRefs.length ? recentRefs.map(r => {
+      const part = db.participants.find(p => p.id === r.partId);
+      const vac = db.vacancies.find(v => v.id === r.vacId);
+      return `<div class="mini-row">
+        <div><strong>${esc(part?.name || 'Unknown')}</strong><br><span class="muted-inline">→ ${esc(vac?.spec || 'Unknown')}</span></div>
+        <span class="muted-inline">${esc(r.date)}</span>
+      </div>`;
+    }).join('') : `<div class="empty-state small">No referrals yet.</div>`;
+
+    renderNetworkGraph();
+  };
+
+  const renderNetworkGraph = () => {
+    const host = document.getElementById('networkGraph');
+    const referrals = db.referrals.slice(-10);
+    
+    if (!referrals.length) {
+      host.innerHTML = `<div class="empty-state small">Connections between participants and vacancies will appear here.</div>`;
+      return;
+    }
+
+    const partIds = [...new Set(referrals.map(r => r.partId).filter(id => db.participants.some(p => p.id === id)))];
+    const vacIds = [...new Set(referrals.map(r => r.vacId).filter(id => db.vacancies.some(v => v.id === id)))];
+
+    const width = 760;
+    const rowH = 54;
+    const height = Math.max(200, Math.max(partIds.length, vacIds.length) * rowH + 40);
+    const leftX = 140, rightX = 550;
+
+    const layout = ids => ids.reduce((acc, id, i, arr) => {
+      acc[id] = arr.length > 1 ? 30 + (i * (height - 60)) / (arr.length - 1) : height / 2;
+      return acc;
+    }, {});
+    
+    const partPos = layout(partIds);
+    const vacPos = layout(vacIds);
+
+    const links = [...new Set(referrals.map(r => `${r.partId}::${r.vacId}`))].map(key => {
+      const [pId, vId] = key.split('::');
+      const y1 = partPos[pId], y2 = vacPos[vId];
+      if (y1 === undefined || y2 === undefined) return '';
+      const midX = (leftX + rightX) / 2;
+      return `<path class="graph-link" d="M${leftX},${y1} C${midX},${y1} ${midX},${y2} ${rightX},${y2}" stroke="url(#graphGradient)" />`;
+    }).join('');
+
+    const nodes = [
+      ...partIds.map(id => {
+        const p = db.participants.find(x => x.id === id);
+        return `<g><circle cx="${leftX}" cy="${partPos[id]}" r="5.5" class="node-dot node-participant" />
+          <text x="${leftX - 16}" y="${partPos[id] + 4}" text-anchor="end" class="node-label">${esc(truncate(p?.name, 22))}</text></g>`;
+      }),
+      ...vacIds.map(id => {
+        const v = db.vacancies.find(x => x.id === id);
+        const emp = v ? db.employers.find(e => e.id === v.empId) : null;
+        return `<g><circle cx="${rightX}" cy="${vacPos[id]}" r="5.5" class="node-dot node-vacancy" />
+          <text x="${rightX + 16}" y="${vacPos[id] + 4}" text-anchor="start" class="node-label">${esc(truncate(v?.spec, 26))}
+          ${emp ? `<tspan x="${rightX + 16}" dy="14" class="node-sublabel">${esc(truncate(emp.name, 24))}</tspan>` : ''}</text></g>`;
+      })
+    ].join('');
+
+    host.innerHTML = `
+      <svg viewBox="0 0 ${width} ${height}" class="graph-svg" role="img" aria-label="Referral connection diagram">
+        <defs><linearGradient id="graphGradient" gradientUnits="userSpaceOnUse" x1="${leftX}" y1="0" x2="${rightX}" y2="0">
+          <stop offset="0" class="stop-a" /><stop offset="1" class="stop-b" />
+        </linearGradient></defs>
+        ${links}${nodes}
+      </svg>`;
+  };
+
+  // ---------- 11. NAVIGATION ----------
+  const navigate = sectionId => {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    
+    const target = document.getElementById(sectionId);
+    if (target) target.classList.add('active');
+    
+    const btn = document.querySelector(`.nav-btn[data-section="${sectionId}"]`);
+    if (btn) btn.classList.add('active');
+
+    const renderMap = {
+      dashboardSec: renderDashboard,
+      employersSec: () => renderList('employer'),
+      vacanciesSec: () => renderList('vacancy'),
+      participantsSec: () => renderList('participant'),
+      referralsSec: () => renderList('referral')
+    };
+    
+    if (renderMap[sectionId]) renderMap[sectionId]();
+    if (target) {
+      const heading = target.querySelector('h1');
+      if (heading) { heading.setAttribute('tabindex', '-1'); heading.focus({ preventScroll: true }); }
+    }
+  };
+
+  // ---------- 12. MODALS & EVENTS ----------
+  const openEditModal = (type, id) => {
+    const schema = TYPES[type];
+    const item = db[schema.dbKey].find(i => i.id === id);
+    if (!item) return;
+    
+    document.getElementById('modalTitle').textContent = `Edit ${schema.label}`;
+    const host = document.getElementById('modalFormContainer');
+    host.innerHTML = '';
+    host.appendChild(buildFormElement(type, { item }));
+    
+    const modal = document.getElementById('editModal');
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  };
+
+  const closeModal = () => {
+    const modal = document.getElementById('editModal');
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  };
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('[data-action], .nav-btn, .stat-cell');
+    if (!btn) return;
+    
+    const { action, type, id, section, target } = btn.dataset;
+    
+    if (action === 'edit') openEditModal(type, id);
+    else if (action === 'delete') deleteItem(type, id);
+    else if (section) navigate(section);
+    else if (target) navigate(target);
+  });
+
+  document.getElementById('closeEditBtn').addEventListener('click', closeModal);
+  document.getElementById('cancelConfirmBtn').addEventListener('click', closeConfirmDialog);
+  document.getElementById('closeConfirmBtn').addEventListener('click', closeConfirmDialog);
+  
+  document.querySelectorAll('.overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) {
+        if (overlay.id === 'editModal') closeModal();
+        else if (overlay.id === 'confirmDialog') closeConfirmDialog();
+      }
+    });
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeModal(); closeConfirmDialog(); }
+  });
+
+  document.querySelectorAll('.search-input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      searchQueries[inp.dataset.type] = inp.value;
+      renderList(inp.dataset.type);
+    });
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    confirmDialog({
+      title: 'Reset Database?',
+      message: 'This replaces everything with the original sample employers, vacancies, participants, and referrals. All current data will be permanently lost.',
+      confirmLabel: 'Reset Data',
+      danger: true,
+      onConfirm: async () => {
+        db = cloneSeed();
+        await persistDb();
+        refreshAllSelectSources();
+        ['employer', 'vacancy', 'participant', 'referral'].forEach(renderList);
+        renderDashboard();
+        showToast('Demo data successfully reset.', 'success');
+      }
+    });
+  });
+
+  // ---------- 13. INIT ----------
+  const init = async () => {
+    const stored = await storage.get(STORAGE_KEY);
+    try {
+      db = stored ? JSON.parse(stored) : cloneSeed();
+    } catch {
+      db = cloneSeed();
+    }
+    
+    if (!stored) await persistDb();
+    
+    buildPersistentForms();
+    refreshAllSelectSources();
+    renderDashboard();
+    
+    const overlay = document.getElementById('loadingOverlay');
+    overlay.classList.add('hidden');
+    setTimeout(() => overlay.remove(), 500);
+  };
+
+  init();
+})();
+</script>
+</body>
+</html>
