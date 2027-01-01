@@ -114,7 +114,7 @@
   .nav-btn {
     position: relative; z-index: 1; display: flex; align-items: center; gap: 14px;
     background: transparent; border: none; color: var(--text-muted);
-    padding: 10px 14px; border-radius: 12px; text-align: left;
+    padding: 5px 12px; border-radius: 12px; text-align: left;
     font-family: var(--font-body); font-size: 0.95rem; font-weight: 600; cursor: pointer;
     transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   }
@@ -135,7 +135,7 @@
   .reset-btn {
     margin: auto 20px 0; display: flex; align-items: center; justify-content: center; gap: 8px;
     background: rgba(255, 112, 134, 0.05); color: var(--rose); border: 1px solid rgba(255, 112, 134, 0.2);
-    padding: 12px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 0.85rem;
+    padding: 9px 10px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 0.85rem;
     transition: all 0.2s ease;
   }
   .reset-btn:hover { background: var(--rose); color: #200608; border-color: var(--rose); box-shadow: 0 4px 12px rgba(255, 112, 134, 0.2); }
@@ -237,7 +237,7 @@
 
   /* Buttons */
   .btn {
-    padding: 10px 20px; border: 1px solid transparent; border-radius: var(--radius-md); cursor: pointer;
+    padding: 8px 16px; border: 1px solid transparent; border-radius: var(--radius-md); cursor: pointer;
     font-weight: 600; font-size: 0.95rem; font-family: inherit; transition: all 0.2s ease;
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   }
@@ -261,6 +261,7 @@
   /* Lists & Cards */
   .list-toolbar { margin-bottom: 20px; display: flex; gap: 16px; align-items: center; }
   .search-input { width: 100%; max-width: 360px; padding-left: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2007/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236a7288' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'%3E%3C/circle%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'%3E%3C/line%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px center; }
+  .list-toolbar .search-input { padding-top: 9px; padding-bottom: 9px; }
   .list-stack { display: flex; flex-direction: column; gap: 16px; }
 
   .list-card {
@@ -346,11 +347,11 @@
     .sidebar { width: 100%; flex-direction: row; align-items: center; padding: 12px 16px; gap: 8px; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
     .brand { display: none; }
     .nav-list { flex-direction: row; padding: 0; gap: 8px; }
-    .nav-btn { flex-direction: column; gap: 6px; padding: 8px 12px; font-size: 0.75rem; white-space: nowrap; border-radius: var(--radius-sm); }
+    .nav-btn { flex-direction: column; gap: 6px; padding: 6px 10px; font-size: 0.75rem; white-space: nowrap; border-radius: var(--radius-sm); }
     .nav-btn.active { transform: none; }
     .nav-icon { width: 24px; height: 24px; }
     .nav-icon svg { width: 14px; height: 14px; }
-    .reset-btn { margin: 0 0 0 auto; white-space: nowrap; padding: 10px; }
+    .reset-btn { margin: 0 0 0 auto; white-space: nowrap; padding: 8px; }
     .reset-btn span { display: none; }
     .content { padding: 24px 20px 60px; overflow-y: visible; }
     .form-grid { grid-template-columns: 1fr; }
@@ -370,7 +371,7 @@
 
 <div id="loadingOverlay">
   <div class="spinner"></div>
-  <div class="loading-text">Initializing Workspace...</div>
+  <div class="loading-text">Loading Workspace…</div>
 </div>
 
 <aside class="sidebar">
@@ -424,7 +425,7 @@
   <section id="dashboardSec" class="section active">
     <header class="header-bar">
       <h1>Dashboard</h1>
-      <p class="section-sub">Overview of your current placement ecosystem.</p>
+      <p class="section-sub">Your employers, vacancies, participants and referrals at a glance.</p>
     </header>
 
     <div class="stat-strip">
@@ -467,7 +468,7 @@
   <section id="employersSec" class="section">
     <header class="header-bar">
       <h1>Employers</h1>
-      <p class="section-sub">Manage the organizations seeking candidates.</p>
+      <p class="section-sub">The employers that need staff.</p>
     </header>
     <div class="form-card" id="formHost-employer"></div>
     <div class="list-toolbar">
@@ -480,7 +481,7 @@
   <section id="vacanciesSec" class="section">
     <header class="header-bar">
       <h1>Vacancies</h1>
-      <p class="section-sub">Active job listings across all employers.</p>
+      <p class="section-sub">Jobs at all employers.</p>
     </header>
     <div class="form-card" id="formHost-vacancy"></div>
     <div class="list-toolbar">
@@ -493,7 +494,7 @@
   <section id="participantsSec" class="section">
     <header class="header-bar">
       <h1>Participants</h1>
-      <p class="section-sub">Jobseekers currently in your caseload.</p>
+      <p class="section-sub">The jobseekers in your caseload.</p>
     </header>
     <div class="form-card" id="formHost-participant"></div>
     <div class="list-toolbar">
@@ -506,7 +507,7 @@
   <section id="referralsSec" class="section">
     <header class="header-bar">
       <h1>Referrals</h1>
-      <p class="section-sub">Records of candidates submitted for vacancies.</p>
+      <p class="section-sub">Participants that you sent to vacancies.</p>
     </header>
     <div class="form-card" id="formHost-referral"></div>
     <div class="list-toolbar">
@@ -532,7 +533,7 @@
 <div class="overlay" id="confirmDialog" aria-hidden="true">
   <div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="modal-header">
-      <h2 id="confirmTitle">Are you sure?</h2>
+      <h2 id="confirmTitle">Are You Sure?</h2>
       <button class="close-btn" id="closeConfirmBtn" aria-label="Close dialog">&times;</button>
     </div>
     <p class="confirm-message" id="confirmMessage"></p>
@@ -554,7 +555,7 @@
     employer: {
       dbKey: 'employers', label: 'Employer', listContainer: 'listEmployers', accent: 'violet',
       formTitle: 'Add Employer',
-      emptyCopy: 'No employers yet. Add one above to start listing vacancies.',
+      emptyCopy: 'No employers yet. Add an employer above.',
       fields: [
         { name: 'name', label: 'Business name', type: 'text', required: true },
         { name: 'abn', label: 'Business ABN', type: 'text' },
@@ -566,7 +567,7 @@
     vacancy: {
       dbKey: 'vacancies', label: 'Vacancy', listContainer: 'listVacancies', accent: 'cyan',
       formTitle: 'Add Vacancy',
-      emptyCopy: 'No vacancies yet. Add one above once you have listed an employer.',
+      emptyCopy: 'No vacancies yet. Add an employer first. Then add a vacancy above.',
       fields: [
         { name: 'empId', label: 'Employer', type: 'select', source: 'employers', required: true, fullWidth: true },
         { name: 'spec', label: 'Specific occupation', type: 'text', required: true },
@@ -579,7 +580,7 @@
     participant: {
       dbKey: 'participants', label: 'Participant', listContainer: 'listParticipants', accent: 'amber',
       formTitle: 'Add Participant',
-      emptyCopy: 'No participants yet. Add a jobseeker to start referring them.',
+      emptyCopy: 'No participants yet. Add a jobseeker above.',
       fields: [
         { name: 'name', label: 'Full name', type: 'text', required: true },
         { name: 'jsId', label: 'Jobseeker ID', type: 'text', required: true },
@@ -590,7 +591,7 @@
     referral: {
       dbKey: 'referrals', label: 'Referral', listContainer: 'listReferrals', accent: 'emerald',
       formTitle: 'Create Referral',
-      emptyCopy: 'No referrals yet. Refer a participant to a vacancy to see it here.',
+      emptyCopy: 'No referrals yet. Refer a participant to a vacancy.',
       fields: [
         { name: 'partId', label: 'Participant', type: 'select', source: 'participants', required: true },
         { name: 'vacId', label: 'Vacancy', type: 'select', source: 'vacancies', required: true },
@@ -676,7 +677,7 @@
 
   const persistDb = async () => {
     const ok = await storage.set(STORAGE_KEY, JSON.stringify(db));
-    if (!ok) showToast('Could not save — changes may not persist.', 'error');
+    if (!ok) showToast('Could not save. Your changes can be lost.', 'error');
     return ok;
   };
 
@@ -888,7 +889,7 @@
     renderList(type);
     renderDashboardIfVisible();
     refreshAllSelectSources();
-    showToast(`${schema.label} added successfully.`, 'success');
+    showToast(`${schema.label} added.`, 'success');
   };
 
   const handleUpdate = async (type, id, form) => {
@@ -943,13 +944,13 @@
     const dependents = findDependents(type, id);
     
     if (dependents.length) {
-      showToast(`Cannot delete: ${dependents.join(' and ')} still reference this record.`, 'error');
+      showToast(`Cannot delete. This record is used by ${dependents.join(' and ')}.`, 'error');
       return;
     }
     
     confirmDialog({
       title: `Delete ${schema.label}?`,
-      message: 'This action cannot be undone and will permanently remove the record.',
+      message: 'You cannot undo this. The record is deleted permanently.',
       confirmLabel: 'Delete Record',
       danger: true,
       onConfirm: async () => {
@@ -1249,7 +1250,7 @@
   document.getElementById('resetBtn').addEventListener('click', () => {
     confirmDialog({
       title: 'Reset Database?',
-      message: 'This replaces everything with the original sample employers, vacancies, participants, and referrals. All current data will be permanently lost.',
+      message: 'This puts back the sample employers, vacancies, participants and referrals. All current data is deleted permanently.',
       confirmLabel: 'Reset Data',
       danger: true,
       onConfirm: async () => {
@@ -1258,7 +1259,7 @@
         refreshAllSelectSources();
         ['employer', 'vacancy', 'participant', 'referral'].forEach(renderList);
         renderDashboard();
-        showToast('Demo data successfully reset.', 'success');
+        showToast('Demo data reset.', 'success');
       }
     });
   });
